@@ -129,15 +129,15 @@ The "Add to VS Code" button on the catalog UI generates this snippet automatical
 | `/mcp`, `/mcp/*` | Catalog API | Claude Desktop MCP endpoint |
 | `/catalog/*` | Catalog API | Direct API access |
 | `/v1/*` | Catalog API | Versioned alias (`/v1/assets` → `/catalog/assets`) |
-| `/chatgpt/*` | Catalog API | ChatGPT-tagged requests |
-| `/claude/*` | Catalog API | Claude Enterprise-tagged requests |
+| `/chatgpt/*` | Catalog API | ChatGPT catalog requests |
+| `/claude/*` | Catalog API | Claude Enterprise catalog requests |
 | `/` and everything else | Web UI | React SPA |
 
 ---
 
 ## Catalog API Reference
 
-All endpoints are under `/catalog/`. Requests tagged from AI platforms via nginx headers.
+All endpoints are under `/catalog/`. Access depends on the bearer token; requests without a valid token see public assets only, or get `401` when `AUTH_ENFORCE=true`.
 
 ### Authentication
 
