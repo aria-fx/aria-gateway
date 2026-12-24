@@ -160,14 +160,3 @@ export interface AccessRequestResult {
   approval_chain: string[];
   message: string;
 }
-
-/**
- * @deprecated Use {@link PolicyDecision} from `./policy-contract.js` instead.
- * Retained for backward compatibility; will be removed in contract v2.
- */
-export interface GovernanceCheckResult {
-  allowed: boolean;
-  reason?: string;
-  approval_chain?: string[];
-  action_url?: string;
-}

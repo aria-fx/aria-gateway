@@ -6,7 +6,7 @@
 
 ## Overview
 
-The ARIA Distribution Gateway ships with a two-stage rollout model that lets you safely migrate from legacy header-based auth to full JWT enforcement without interrupting traffic.
+The ARIA Distribution Gateway ships with a two-stage rollout model that lets you safely move to full JWT enforcement without interrupting traffic.
 
 | Stage | `AUTH_ENFORCE` | Effect |
 |-------|---------------|--------|
@@ -33,19 +33,7 @@ AUTH_ENFORCE=true
 - Start deployments in **observe mode** to validate that all real clients can obtain and present valid JWT tokens.  
 - Switch to **enforce mode** only when the `auth.failure.observe.*` counters have been zero (or negligibly small) for a sustained period (e.g. 7 days).
 
-### `LEGACY_HEADERS_MODE`
-
-Controls whether `x-consumer-id` / `x-sensitivity-ceiling` request headers are honoured as a fallback when no JWT is present.
-
-```bash
-# Legacy mode enabled — headers used as fallback (default, backward-compatible)
-LEGACY_HEADERS_MODE=enabled
-
-# Legacy mode disabled — header-only requests get anonymous / public-only context
-LEGACY_HEADERS_MODE=disabled
-```
-
-> **Deprecation notice:** Legacy header support is targeted for removal on **2027-01-01**. See the [Migration Guide](#migration-guide) section.
+> **Removed in v2.0.0:** `LEGACY_HEADERS_MODE` is no longer read, and `x-consumer-id` / `x-sensitivity-ceiling` request headers are ignored. In observe mode, a request without a valid token gets the anonymous, public-only context. See the [Migration Guide](#migration-guide) section.
 
 ---
 
@@ -111,26 +99,6 @@ Emitted every time `checkGovernance` returns `allowed: false`.
 | `purview_role_required` | Consumer lacks a required Purview role |
 | `dependency_ceiling` | An asset dependency exceeds the declared `dependency_sensitivity_ceiling` |
 
-### `auth.legacy_header_used`
-
-Emitted every time a request is served via legacy `x-consumer-id` / `x-sensitivity-ceiling` headers instead of a JWT.
-
-```json
-{
-  "event": "auth.legacy_header_used",
-  "consumer_id": "hr-team",
-  "sensitivity_ceiling": "internal",
-  "timestamp": "2026-05-03T03:00:00.000Z"
-}
-```
-
-| Field | Type | Description |
-|-------|------|-------------|
-| `event` | string | `"auth.legacy_header_used"` |
-| `consumer_id` | string | Value of `x-consumer-id` header (or `"(absent)"`) |
-| `sensitivity_ceiling` | string | Value of `x-sensitivity-ceiling` header (or `"(absent)"`) |
-| `timestamp` | ISO 8601 string | Event time |
-
 ---
 
 ## In-Process Counters
@@ -149,14 +117,12 @@ GET /metrics
 ```json
 {
   "auth_enforce_mode": "observe",
-  "legacy_headers_mode": "enabled",
   "counters": {
     "auth.failure.observe.token_missing": 42,
     "auth.failure.observe.token_invalid": 7,
     "auth.failure.enforce.token_missing": 0,
     "policy.deny.sensitivity_ceiling": 15,
-    "policy.deny.consumer_not_allowed": 3,
-    "auth.legacy_header_used": 128
+    "policy.deny.consumer_not_allowed": 3
   }
 }
 ```
@@ -171,8 +137,6 @@ auth.failure.<mode>.<reason>
 policy.deny.<deny_reason>
   deny_reason = sensitivity_ceiling | consumer_not_allowed | entra_group_required |
                 entra_role_required | purview_role_required | dependency_ceiling
-
-auth.legacy_header_used
 ```
 
 ---
@@ -193,15 +157,6 @@ fields @timestamp, reason, error_message
 | sort failures desc
 ```
 
-**Track legacy header migration progress (per consumer team):**
-
-```
-fields @timestamp, consumer_id, sensitivity_ceiling
-| filter event = "auth.legacy_header_used"
-| stats count(*) as requests by consumer_id
-| sort requests desc
-```
-
 **Policy deny breakdown by asset:**
 
 ```
@@ -215,10 +170,6 @@ fields @timestamp, asset_name, asset_version, consumer_id, deny_reason
 
 ```
 source:aria-gateway event:auth.failure mode:observe
-```
-
-```
-source:aria-gateway event:auth.legacy_header_used | toplist(10, consumer_id)
 ```
 
 ### Loki / Grafana
@@ -237,7 +188,6 @@ source:aria-gateway event:auth.legacy_header_used | toplist(10, consumer_id)
 2. Monitor `GET /metrics` and log queries for:
    - `auth.failure.observe.token_missing` — clients that never send a token.
    - `auth.failure.observe.token_invalid` — clients with expired / misconfigured tokens.
-   - `auth.legacy_header_used` — clients still using header-based auth.
 3. Work with consumer teams to issue Entra tokens and update clients.
 
 ### Stage 2 — Pre-enforce validation
@@ -246,13 +196,11 @@ Before switching to enforce mode:
 
 - `auth.failure.observe.token_missing` must trend to zero over a 7-day window.
 - `auth.failure.observe.token_invalid` must trend to zero.
-- `auth.legacy_header_used` must trend to zero (or is acceptable to block).
 
 ### Stage 3 — Enforce mode
 
 1. Set `AUTH_ENFORCE=true` in the deployment configuration.
-2. Optionally set `LEGACY_HEADERS_MODE=disabled` to block header-only fallback.
-3. Monitor `auth.failure.enforce.*` counters — any non-zero value indicates a misconfigured client.
+2. Monitor `auth.failure.enforce.*` counters — any non-zero value indicates a misconfigured client.
 
 ---
 
@@ -264,7 +212,6 @@ The following conditions must all be met before flipping `AUTH_ENFORCE=true`:
 |-----------|----------------------|--------|
 | No unauthenticated clients | `auth.failure.observe.token_missing` counter | 0 for 7 consecutive days |
 | No invalid tokens in flight | `auth.failure.observe.token_invalid` counter | 0 for 7 consecutive days |
-| Legacy header traffic eliminated | `auth.legacy_header_used` counter | 0 for 7 consecutive days, **or** explicit sign-off that remaining traffic can be blocked |
 | Policy deny rate stable | `policy.deny.*` counters | Stable or decreasing trend; no unexpected spikes |
 | Rollback plan confirmed | Deployment config allows instant revert to `AUTH_ENFORCE=false` | Documented in runbook |
 
@@ -273,11 +220,9 @@ The following conditions must all be met before flipping `AUTH_ENFORCE=true`:
 ## Migration Guide
 
 1. **Issue Entra tokens** to every consumer (application registrations or managed identities).
-2. **Update clients** to send `Authorization: Bearer <token>` instead of `x-consumer-id` / `x-sensitivity-ceiling` headers.
-3. **Monitor** `auth.legacy_header_used` and `auth.failure.observe.*` counters until they reach zero.
-4. **Set `LEGACY_HEADERS_MODE=disabled`** to ensure no header-only requests slip through.
-5. **Set `AUTH_ENFORCE=true`** to enforce JWT authentication for all requests.
-6. After **2027-01-01**, support for `LEGACY_HEADERS_MODE=enabled` will be dropped entirely.
+2. **Update clients** to send `Authorization: Bearer <token>` instead of `x-consumer-id` / `x-sensitivity-ceiling` headers, which are ignored since v2.0.0.
+3. **Monitor** `auth.failure.observe.*` counters until they reach zero.
+4. **Set `AUTH_ENFORCE=true`** to enforce JWT authentication for all requests.
 
 ---
 

@@ -4,13 +4,11 @@
  * Emits structured JSON log events and maintains in-memory counters for:
  *   - auth failures (token missing, invalid, or JWKS unconfigured)
  *   - policy deny decisions (with deny reason classification)
- *   - legacy header fallback usage
  *
  * ## Feature flags (environment variables)
  *
- *   AUTH_ENFORCE        - "true" = enforce mode (401 on failure).
- *                         Unset / "false" = observe mode (log + continue).
- *   LEGACY_HEADERS_MODE - "enabled" (default) / "disabled".
+ *   AUTH_ENFORCE - "true" = enforce mode (401 on failure).
+ *                  Unset / "false" = observe mode (log + continue).
  *
  * ## Log events
  *
@@ -95,7 +93,6 @@ export type ObservabilityEvent =
  *   "auth.failure.observe.token_missing"
  *   "auth.failure.enforce.token_invalid"
  *   "policy.deny.sensitivity_ceiling"
- *   "auth.legacy_header_used"
  */
 const counters: Record<string, number> = {};
 

@@ -1,6 +1,10 @@
 import { Router, type Request, type Response } from "express";
 import { getAllAssets } from "../services/catalog.service.js";
-import { parseConsumerContext, checkGovernance } from "../services/governance.service.js";
+import {
+  parseConsumerContext,
+  checkGovernance,
+  type ConsumerContext,
+} from "../services/governance.service.js";
 
 const router = Router();
 
@@ -170,7 +174,7 @@ async function handleToolCall(
   id: string | number,
   toolName: string,
   args: Record<string, unknown>,
-  consumer: { consumer_id: string; sensitivity_ceiling: string },
+  consumer: ConsumerContext,
   res: Response
 ): Promise<void> {
   switch (toolName) {
@@ -183,7 +187,7 @@ async function handleToolCall(
       let results = published.filter((a) =>
         checkGovernance(
           a,
-          consumer as Parameters<typeof checkGovernance>[1],
+          consumer,
           allAssets
         ).allowed
       );
@@ -243,7 +247,7 @@ async function handleToolCall(
 
       const govCheck = checkGovernance(
         asset,
-        consumer as Parameters<typeof checkGovernance>[1],
+        consumer,
         allAssets
       );
       if (!govCheck.allowed) {
@@ -300,7 +304,7 @@ async function handleToolCall(
 
       const govCheck = checkGovernance(
         asset,
-        consumer as Parameters<typeof checkGovernance>[1],
+        consumer,
         allAssets
       );
       if (!govCheck.allowed) {
