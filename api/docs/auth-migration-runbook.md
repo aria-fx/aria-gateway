@@ -146,7 +146,7 @@ curl https://your-gateway-host/catalog/assets \
 
 ## Migration Guide: Headers → Bearer Token Auth
 
-> **Background:** The gateway previously relied on `x-consumer-id` and `x-sensitivity-ceiling` request headers to identify callers. This mechanism is deprecated and will be removed on **2027-01-01**. Follow the steps below to migrate before that date.
+> **Background:** The gateway previously relied on `x-consumer-id` and `x-sensitivity-ceiling` request headers to identify callers. This mechanism was removed in v2.0.0, and the headers are now ignored. Follow the steps below to migrate any remaining clients.
 
 ### Before: Legacy header-based auth
 

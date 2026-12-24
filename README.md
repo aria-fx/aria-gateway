@@ -276,7 +276,6 @@ Images are built for `linux/amd64` and `linux/arm64`.
 | `AUTH_ENFORCE` | `false` | Set to `true` to reject requests with missing/invalid tokens |
 | `ENTRA_TENANT_ID` | — | Azure AD tenant ID (builds issuer + JWKS URLs automatically) |
 | `ENTRA_AUDIENCE` | — | Expected `aud` claim (app/client ID or URI) |
-| `LEGACY_HEADERS_MODE` | `enabled` | Set to `disabled` to reject header-only requests |
 | `CATALOG_PROVIDER` | `registry` | Catalog data source: `registry` to pull from an OCI registry, `sample` to serve built-in sample assets |
 | `CATALOG_SAMPLE_MODE` | `false` | Set to `true` to activate sample data when `CATALOG_PROVIDER=sample`; also enables registry-to-sample fallback in dev/test |
 | `CATALOG_REGISTRY_URL` | `https://ghcr.io` | OCI registry base URL for catalog assets |

@@ -119,14 +119,14 @@ export interface EffectiveAccessContext {
   /**
    * Consumer team / application identifier.
    * Matches the `allowed_consumers` list in OASF governance overlays.
-   * Sourced from the `X-Consumer-Id` header or derived from `identity`.
+   * Derived from `identity`; anonymous when no valid token is present.
    */
   consumer_id: string;
 
   /**
    * Maximum sensitivity tier this consumer is cleared to access.
-   * Sourced from the `X-Sensitivity-Ceiling` header or derived from
-   * group/role membership during token validation.
+   * Derived from group/role membership in the validated token; `public`
+   * when no valid token is present.
    */
   sensitivity_ceiling: SensitivityTier;
 

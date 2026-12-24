@@ -9,6 +9,14 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+### Removed
+
+- Deprecated `GovernanceCheckResult` type from `api/src/models/oasf.ts`. Use `PolicyDecision` instead.
+
+### Documentation
+
+- Removed the remaining references that described `LEGACY_HEADERS_MODE` and the legacy header metrics as active. Both were removed in 2.0.0.
+
 ---
 
 ## [2.0.0] – 2026-05-03
