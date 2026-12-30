@@ -12,6 +12,7 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 ### Removed
 
 - Deprecated `GovernanceCheckResult` type from `api/src/models/oasf.ts`. Use `PolicyDecision` instead.
+- `X-Consumer-Id` and `X-Sensitivity-Ceiling` headers from `nginx/nginx.conf`, including the CORS allow list. The API has ignored them since 2.0.0.
 
 ### Documentation
 
